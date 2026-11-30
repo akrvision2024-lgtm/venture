@@ -133,25 +133,10 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 
 /* ── Brochure Download Modal ── */
 (function(){
-  /*
-   * SETUP — Google Apps Script:
-   * 1. Go to script.google.com → New project
-   * 2. Paste the doPost function below, replace YOUR_SHEET_ID with your Google Sheet ID
-   * 3. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone → Deploy
-   * 4. Copy the web app URL and paste it into SHEET_URL below
-   *
-   * Apps Script code:
-   *   function doPost(e) {
-   *     var sheet = SpreadsheetApp.openById('YOUR_SHEET_ID').getActiveSheet();
-   *     var d = JSON.parse(e.postData.contents);
-   *     sheet.appendRow([d.datetime, d.name, d.phone, d.email||'', d.message, d.source]);
-   *     return ContentService.createTextOutput('OK');
-   *   }
-   *
-   * BROCHURE: Place your PDF at brochure/kp-estates-brochure.pdf
-   */
+  /* Deploy server/google-apps-script.gs first; see server/README.txt. */
   var SHEET_URL    = 'https://script.google.com/macros/s/AKfycbxd2lTNJIJo29BqB7JXcNMMQSSdfsfan5cyDQJ8TsyIRgxYGAlpFrETBt92b5dhXFR20w/exec';
   var BROCHURE_URL = '/brochure/VISION_AKR_K_P_Estates_brochure.pdf';
+  var submitting = false;
 
   function openModal() {
     var m = document.getElementById('akr-brochure-modal');
@@ -161,6 +146,7 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
   }
 
   function closeModal() {
+    if (submitting) return;
     var m = document.getElementById('akr-brochure-modal');
     if (!m) return;
     m.classList.add('hidden');
@@ -172,6 +158,8 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
   }
 
   function clearErrors() {
+    var status = document.getElementById('akr-submit-status');
+    if (status) status.textContent = '';
     ['name','phone','email','message'].forEach(function(f) {
       var err = document.getElementById('akr-err-' + f);
       if (err) err.textContent = '';
@@ -195,20 +183,20 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     var email   = (document.getElementById('akr-bf-email').value   || '').trim();
     var message = (document.getElementById('akr-bf-message').value || '').trim();
 
-    if (name.length < 2) {
-      setError('name', 'Please enter your full name (min 2 characters).');
+    if (name.length < 2 || name.length > 100) {
+      setError('name', 'Please enter your full name (2-100 characters).');
       ok = false;
     }
     if (!/^[6-9]\d{9}$/.test(phone)) {
       setError('phone', 'Enter a valid 10-digit Indian mobile number.');
       ok = false;
     }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       setError('email', 'Enter a valid email address.');
       ok = false;
     }
-    if (message.length < 5) {
-      setError('message', 'Please enter a message (min 5 characters).');
+    if (message.length < 5 || message.length > 2000) {
+      setError('message', 'Please enter a message (5-2000 characters).');
       ok = false;
     }
     return ok;
@@ -223,47 +211,54 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     setTimeout(function(){ a.remove(); }, 500);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!validate()) return;
+    if (submitting || !validate()) return;
 
     var btn = document.getElementById('akr-brochure-submit');
+    var status = document.getElementById('akr-submit-status');
+    submitting = true;
     btn.disabled = true;
     btn.textContent = 'Submitting...';
+    status.textContent = 'Saving your enquiry. Please keep this page open.';
 
-    var now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
     var payload = {
-      datetime : now,
       name     : (document.getElementById('akr-bf-name').value    || '').trim(),
       phone    : (document.getElementById('akr-bf-phone').value   || '').trim(),
       email    : (document.getElementById('akr-bf-email').value   || '').trim(),
-      message  : (document.getElementById('akr-bf-message').value || '').trim(),
-      source   : 'Brochure Download'
+      message  : (document.getElementById('akr-bf-message').value || '').trim()
     };
 
-    /* Save to Google Sheets
-     * Uses fetch GET + keepalive:true so the request survives page navigation.
-     * On iOS Safari, clicking the download link navigates the page which cancels
-     * ordinary requests — keepalive prevents that. Falls back to script-tag for
-     * very old browsers that lack fetch. Both are GET so doGet(e) handles both.
-     */
-    if (SHEET_URL && SHEET_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_URL') {
-      var sheetUrl = SHEET_URL + '?' + new URLSearchParams(payload).toString();
-      try {
-        fetch(sheetUrl, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(function(){});
-      } catch (fetchErr) {
-        /* Fallback for browsers without fetch */
-        var s = document.createElement('script');
-        s.src = sheetUrl;
-        s.onerror = function(){ if (s.parentNode) s.remove(); };
-        document.head.appendChild(s);
-        setTimeout(function(){ if (s.parentNode) s.remove(); }, 8000);
+    var timeout;
+    try {
+      var controller = new AbortController();
+      timeout = setTimeout(function(){ controller.abort(); }, 30000);
+      // text/plain avoids a CORS preflight unsupported by Apps Script web apps.
+      var response = await fetch(SHEET_URL, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('Submission HTTP error');
+      var result = await response.json();
+      if (!result || result.ok !== true) {
+        throw new Error('Submission not acknowledged');
       }
+      triggerDownload();
+      status.textContent = 'Enquiry saved. Your brochure download has started.';
+      btn.textContent = '\u2705 Download Started!';
+      setTimeout(function() { submitting = false; closeModal(); }, 1800);
+    } catch (error) {
+      status.textContent = 'We could not confirm your enquiry was saved. It may have reached us; please contact us before retrying. Your details are still here.';
+      submitting = false;
+      btn.disabled = false;
+      btn.textContent = '\uD83D\uDCE5 Download Brochure';
+    } finally {
+      clearTimeout(timeout);
     }
-
-    triggerDownload();
-    btn.textContent = '\u2705 Download Started!';
-    setTimeout(function() { closeModal(); }, 1800);
   }
 
   document.addEventListener('DOMContentLoaded', function() {
@@ -275,6 +270,9 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 
     var form = document.getElementById('akr-brochure-form');
     if (form) form.addEventListener('submit', handleSubmit);
+    document.querySelectorAll('.akr-brochure-card-btn').forEach(function(link) {
+      link.addEventListener('click', function(e) { e.preventDefault(); openModal(); });
+    });
 
     /* Allow only digits in phone field */
     var phoneInput = document.getElementById('akr-bf-phone');
@@ -287,9 +285,20 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') closeModal(); });
   });
 
-  /* Expose global so onclick attribute can call it */
-  window.akrDownloadBrochure = function(e) { e.preventDefault(); openModal(); };
 })();
+
+document.querySelectorAll('.akr-unlock-price-btn').forEach(function(link) {
+  link.addEventListener('click', akrUnlockPrice);
+});
+document.querySelectorAll('[data-open-kp-details]').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.getElementById('kp-detail-panel').classList.remove('hidden');
+  });
+});
+var featuresScroll = document.querySelector('[data-scroll-features]');
+if (featuresScroll) featuresScroll.addEventListener('click', function() {
+  document.getElementById('features').scrollIntoView({behavior: 'smooth'});
+});
 
 /* Unlock Price: show coming-soon toast */
 var _akrToastTimer = null;
