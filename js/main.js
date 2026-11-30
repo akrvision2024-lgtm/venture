@@ -134,7 +134,7 @@ document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 /* ── Brochure Download Modal ── */
 (function(){
   /* Deploy server/google-apps-script.gs first; see server/README.txt. */
-  var SHEET_URL    = 'https://script.google.com/macros/s/AKfycbxd2lTNJIJo29BqB7JXcNMMQSSdfsfan5cyDQJ8TsyIRgxYGAlpFrETBt92b5dhXFR20w/exec';
+  var SHEET_URL    = 'https://script.google.com/macros/s/AKfycbyT1z5fy3r3m2LnNimOa_b9Yt-j6sTQdgGR-rZobyS9MNhaJWRXx90qbzdled4EAM6-/exec';
   var BROCHURE_URL = '/brochure/VISION_AKR_K_P_Estates_brochure.pdf';
   var submitting = false;
 
