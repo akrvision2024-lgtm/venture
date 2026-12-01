@@ -2246,6 +2246,9 @@ video {
   border-radius: 1.5rem;
   padding: 2rem 2rem 1.75rem;
   max-width: 420px; width: 100%;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   text-align: center;
   box-shadow: 0 24px 64px rgba(0,0,0,0.55), 0 0 0 1px rgba(201,116,50,0.15);
 }
@@ -2295,6 +2298,38 @@ video {
 .akr-popup-number-value {
   font-size: 0.75rem; color: rgba(238,232,223,0.55);
   font-family: monospace; letter-spacing: 0.04em;
+}
+.akr-popup-numbers .akr-popup-number-label { flex-shrink: 0; }
+.akr-popup-numbers .akr-popup-number-value {
+  min-width: 0; overflow-wrap: anywhere; text-align: right;
+}
+.akr-popup-bank {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.85rem;
+  margin-bottom: 1.5rem;
+  background: rgba(22,111,205,0.08);
+  border: 1px solid rgba(80,166,239,0.35);
+  border-radius: 0.75rem;
+  text-align: left;
+}
+.akr-popup-bank-logo,
+.akr-project-bank-logo {
+  display: block; flex-shrink: 0;
+  width: 112px; height: 84px;
+  object-fit: contain; background: #fff;
+  padding: 2px; border-radius: 0.5rem;
+}
+.akr-popup-bank-copy { min-width: 0; }
+.akr-popup-bank-title {
+  margin: 0; color: #EEE8DF;
+  font-size: 0.9rem; font-weight: 700; line-height: 1.4;
+}
+.akr-popup-bank-project {
+  margin: 0.25rem 0 0; color: rgba(238,232,223,0.65);
+  font-size: 0.8rem; line-height: 1.4;
+}
+@media (max-width: 360px) {
+  .akr-popup-bank { flex-direction: column; text-align: center; }
 }
 .akr-popup-btn {
   display: inline-block; width: 100%;
@@ -2422,6 +2457,64 @@ video {
   transition: background 0.2s, transform 0.15s;
 }
 .akr-detail-cta:hover { background: #1ebe5d; transform: translateY(-1px); }
+
+.akr-project-bank {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(22,111,205,0.035);
+  border: 1px solid rgba(22,111,205,0.2);
+  border-radius: 0.75rem;
+}
+.dark .akr-project-bank {
+  border-color: rgba(80,166,239,0.25);
+}
+.akr-project-bank:active,
+.akr-project-bank:focus-within {
+  background: rgba(22,111,205,0.09);
+  border-color: rgba(22,111,205,0.55);
+  box-shadow: 0 0 0 3px rgba(22,111,205,0.08);
+}
+@media (hover: hover) {
+  .akr-project-bank:hover {
+    background: rgba(22,111,205,0.09);
+    border-color: rgba(22,111,205,0.55);
+    box-shadow: 0 0 0 3px rgba(22,111,205,0.08);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .akr-project-bank {
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+}
+.akr-project-bank-title {
+  margin: 0; color: var(--card-foreground);
+  font-size: 0.875rem; font-weight: 700; line-height: 1.4;
+}
+.akr-project-bank-check {
+  display: inline-block; vertical-align: -3px; color: #13734B;
+}
+.dark .akr-project-bank-check { color: #70D9AB; }
+.akr-project-bank-document { display: inline-block; vertical-align: -2px; }
+.akr-project-bank-copy { min-width: 0; }
+.akr-project-bank-subtitle {
+  margin: 0.25rem 0 0; color: var(--card-foreground);
+  font-size: 0.8rem; font-weight: 500; line-height: 1.4;
+}
+.akr-project-bank-certificate {
+  display: block; margin-top: 0.5rem;
+  padding: 0; border: 0; background: none;
+  color: var(--muted-foreground);
+  font-size: 0.8rem; line-height: 1.4; text-align: left;
+  cursor: pointer;
+}
+.akr-project-bank-certificate:focus-visible {
+  outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px;
+}
+.akr-project-bank-certificate span {
+  color: #075AA8; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.dark .akr-project-bank-certificate span { color: #8ACBFF; }
 
 .akr-brochure-card-btn {
   display: inline-flex; align-items: center; gap: 0.35rem;
